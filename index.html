@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riverbeds 通算成績</title>
+<meta name="claude:search" content="草野球チームの打者・投手の成績を年度をまたいで合算し、通算成績として一覧できる記録表アプリ。打者と投手を切り替え、通算または年度別に並べ替え、選手を選ぶと年度別の推移と通算が見られる。球場のスコアボード風の緑の帯に部門トップを表示する。teams.oneの成績データを取り込んで更新できる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 草野球チームの記録係。親しみはあるが数字は正確に
+   IDEA: 球場のスコアボード＋スコアブックの通算記録表
+   PICTURE: 緑のスコアボードに部門トップ、その下に並べ替えできる記録表
+   COLOUR and TYPE: 芝の深緑、白い紙、ボールの縫い目の赤。数字は Barlow Condensed、本文は Noto Sans JP
+   LAYOUT: 上に緑の帯（タイトルと部門トップ）、下に操作列と表、最後に更新方法 */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#0d1512);--card:light-dark(#fff,#13201b);--ink:light-dark(#15201c,#e8efe9);--sub:light-dark(#5c6a63,#9fb2a8);--line:light-dark(#dfe3dc,#26362f);--green:#0e4d3a;--green2:#0a3a2c;--red:#d23a3a;--hl:light-dark(#eef5f0,#1a2c25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.n{font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,a:focus-visible,th:focus-visible,tr:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--green);color:#f3f7f4;background-image:repeating-linear-gradient(90deg,transparent 0 60px,rgba(255,255,255,.035) 60px 120px)}
+.top h1{margin:0;font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed","Noto Sans JP",sans-serif;text-wrap:balance}
+.top h1 small{display:block;font:500 16px/1.5 "Noto Sans JP",sans-serif;color:#bcd6c9;margin-top:8px}
+.board{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:#062a1f;border:6px solid #062a1f;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.cell{background:var(--green2);padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.cell .k{font-size:13px;color:#9fc3b2}
+.cell .v{font:700 44px/1 "Barlow Condensed",sans-serif;color:#ffe07a;letter-spacing:.02em}
+.cell .p{font-size:15px;font-weight:500;color:#fff;overflow-wrap:anywhere}
+.boardcap{margin:10px 0 0;font-size:13px;color:#bcd6c9}
+</style>
+<header class="top band"><div class="wrap">
+  <h1 id="ttl">Riverbeds 通算成績<small id="sub">読み込み中…</small></h1>
+  <div class="board" id="board" aria-live="polite"></div>
+  <p class="boardcap" id="boardcap"></p>
+</div></header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:0 18px;min-height:40px;border-radius:999px;cursor:pointer;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff}
+.kind button{font-size:17px;padding:0 24px}
+label.min{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--sub)}
+select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:13px;font-weight:500;color:var(--sub);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th[aria-sort]{color:var(--red);font-weight:700}
+th[aria-sort=descending]::after{content:" ▼"}th[aria-sort=ascending]::after{content:" ▲"}
+td{font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-size:17px;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line)}
+td:first-child{font-family:"Noto Sans JP",sans-serif;font-size:15px;font-weight:500}
+td:first-child .no{display:inline-block;min-width:2.2em;color:var(--sub);font:600 15px "Barlow Condensed",sans-serif}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--hl)}
+td.s{background:var(--hl);font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0;cursor:default}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+</style>
+<main class="band"><div class="wrap">
+  <div class="ctl">
+    <div class="seg kind" role="group" aria-label="成績の種類">
+      <button id="k-bat" aria-pressed="true">打者</button><button id="k-pit" aria-pressed="false">投手</button>
+    </div>
+    <div class="seg" role="group" aria-label="期間" id="scopes"></div>
+    <label class="min"><span id="minlbl">最低打席</span><select id="min"></select></label>
+  </div>
+  <div class="tw"><table id="tbl"></table></div>
+  <p class="note" id="note"></p>
+</div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,20,15,.55);display:none;align-items:flex-start;justify-content:center;padding:max(3vh,12px) 12px;z-index:10;overflow-y:auto}
+.ov.on{display:flex}
+.dlg{background:var(--bg);border-radius:14px;width:min(1100px,100%);padding:20px clamp(14px,3vw,28px) 24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.dlg h2{margin:0;font:700 34px/1.1 "Barlow Condensed","Noto Sans JP",sans-serif}
+.dlg h2 .no{color:var(--red);margin-right:10px}
+.dlg h3{font-size:16px;margin:18px 0 8px}
+.x{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:20px}
+.dlg tbody tr{cursor:default}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pname">
+  <div class="dlg"><header><h2 id="pname"></h2><button class="x" id="close" aria-label="閉じる">×</button></header><div id="pbody"></div></div>
+</div>
+
+<style>.foot{border-top:1px solid var(--line)}.calc{font-size:13px;color:var(--sub);margin:0}.calc+.calc{margin-top:8px}.calc a{color:inherit}</style>
+<footer class="foot band"><div class="wrap">
+  <p class="calc" id="src"></p>
+  <p class="calc">通算の率は合計した数から計算し直しています。打率＝安打÷打数、出塁率＝(安打＋四球＋死球)÷(打数＋四球＋死球＋犠飛)、長打率＝塁打÷打数、防御率＝自責点×7÷投球回（サイトと同じ7イニング換算）、WHIP＝(被安打＋与四球)÷投球回。得点圏打率は元の打数がサイトに出ていないため、年度別のみ表示します。</p>
+</div></footer>
+
+<script id="calc">
+var C=(function(){
+const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:0};
+const split=x=>typeof x==='string'?x.split('|'):x;
+function pname(c){c=String(c).trim();const m=c.match(/^(\d+)\s+(.+)$/);return m?{no:m[1],name:m[2].trim()}:{no:'',name:c}}
+function outs(s){s=String(s);const m=s.match(/(\d+)\s*回\s*(?:(\d)\s*\/\s*3)?/);if(m)return +m[1]*3+(+(m[2]||0));const f=parseFloat(s);return isFinite(f)?Math.round(f*3):0}
+const BSUM=['試合数','打席','打数','安打','本塁打','打点','得点','盗塁','二塁打','三塁打','塁打数','三振','四球','死球','犠打','犠飛','併殺打','敵失','失策','盗塁死','盗塁阻止'];
+const PSUM=['試合数','勝','ホールド','セーブ','敗','失点','自責点','完投','完封','被安打','被本塁打','奪三振','与四球','与死球','ボーク','暴投'];
+function records(d,kind){
+  const k=d[kind];if(!k||!k.years)throw new Error('データの形が違います');
+  const head=split(k.head);const ix={};head.forEach((h,i)=>ix[String(h).trim()]=i);
+  if(ix['背番号']==null)throw new Error('列が見つかりません');
+  const sums=kind==='bat'?BSUM:PSUM,out=[];
+  for(const y of Object.keys(k.years))for(const raw of k.years[y]){
+    const r=split(raw);if(!r||r.length<3)continue;const p=pname(r[ix['背番号']]);if(!p.name)continue;
+    const s={};for(const c of sums)s[c]=ix[c]!=null?num(r[ix[c]]):0;
+    if(kind==='pit')s.outs=outs(r[ix['投球回']]);
+    out.push({year:y,no:p.no,name:p.name,s,risp:kind==='bat'&&ix['得点圏打率']!=null?r[ix['得点圏打率']]:null});
+  }
+  return out;
+}
+function rates(kind,s){
+  const o={};
+  if(kind==='bat'){o.AVG=s['打数']?s['安打']/s['打数']:NaN;const d=s['打数']+s['四球']+s['死球']+s['犠飛'];o.OBP=d?(s['安打']+s['四球']+s['死球'])/d:NaN;o.SLG=s['打数']?s['塁打数']/s['打数']:NaN;o.OPS=isFinite(o.OBP)&&isFinite(o.SLG)?o.OBP+o.SLG:NaN}
+  else{const ip=s.outs/3;o.ERA=ip?s['自責点']*7/ip:(s['自責点']?Infinity:NaN);o.PCT=(s['勝']+s['敗'])?s['勝']/(s['勝']+s['敗']):NaN;o.WHIP=ip?(s['被安打']+s['与四球'])/ip:NaN;o.ip=ip}
+  return o;
+}
+function total(kind,recs){const s={};for(const r of recs)for(const k in r.s)s[k]=(s[k]||0)+r.s[k];return Object.assign({},s,rates(kind,s))}
+function group(kind,recs,scope){
+  const f=scope==='all'?recs:recs.filter(r=>r.year===scope);const g=new Map();
+  for(const r of f){if(!g.has(r.name))g.set(r.name,[]);g.get(r.name).push(r)}
+  return [...g].map(([name,rs])=>{rs.sort((a,b)=>a.year.localeCompare(b.year));const t=total(kind,rs);t.name=name;t.no=rs[rs.length-1].no;t.yrs=rs.length;t.RISP=rs.length===1?rs[0].risp:null;t.recs=rs;return t});
+}
+return{records,group,total,rates,outs,pname};
+})();
+if(typeof module!=='undefined')module.exports=C;
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r3=v=>isFinite(v)?(v>=1?(v+1e-9).toFixed(3):(v+1e-9).toFixed(3).replace(/^0/,'')):(v===Infinity?'∞':'—');
+const r2=v=>isFinite(v)?(v+1e-9).toFixed(2):(v===Infinity?'∞':'—');
+const ipf=o=>Math.floor(o/3)+(o%3?' '+(o%3)+'/3':'');
+const BCOLS=[{k:'試合数',l:'試合'},{k:'打席'},{k:'打数'},{k:'AVG',l:'打率',f:r3},{k:'OBP',l:'出塁率',f:r3},{k:'SLG',l:'長打率',f:r3},{k:'OPS',f:r3},{k:'RISP',l:'得点圏',raw:1,one:1},{k:'安打'},{k:'二塁打'},{k:'三塁打'},{k:'本塁打'},{k:'塁打数',l:'塁打'},{k:'打点'},{k:'得点'},{k:'盗塁'},{k:'盗塁死'},{k:'三振'},{k:'四球'},{k:'死球'},{k:'犠打'},{k:'犠飛'},{k:'併殺打'},{k:'敵失'},{k:'失策'},{k:'盗塁阻止'}];
+const PCOLS=[{k:'試合数',l:'登板'},{k:'勝'},{k:'敗'},{k:'セーブ'},{k:'ホールド'},{k:'PCT',l:'勝率',f:r3},{k:'ERA',l:'防御率',f:r2,asc:1},{k:'outs',l:'投球回',f:ipf},{k:'WHIP',f:r2,asc:1},{k:'奪三振'},{k:'与四球'},{k:'与死球'},{k:'被安打'},{k:'被本塁打'},{k:'失点'},{k:'自責点'},{k:'暴投'},{k:'ボーク'},{k:'完投'},{k:'完封'}];
+const MINS={bat:{lbl:'最低打席',key:'打席',opts:[0,30,100,200],u:'打席'},pit:{lbl:'最低投球回',key:'outs',opts:[0,10,30,60],u:'回',m:3}};
+const KEY='riverbeds-career-site-v1';
+let D,R={},st={kind:'bat',scope:'all',sort:{bat:['打席',-1],pit:['outs',-1]},min:{bat:0,pit:0}};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY+'-ui'))||{})}catch(e){}
+function load(d){R={bat:C.records(d,'bat'),pit:C.records(d,'pit')};D=d}
+function years(){return [...new Set(R.bat.concat(R.pit).map(r=>r.year))].sort()}
+function save(){try{localStorage.setItem(KEY+'-ui',JSON.stringify(st))}catch(e){}}
+const cols=k=>(k==='bat'?BCOLS:PCOLS).filter(c=>!(c.one&&st.scope==='all'));
+const cellv=(c,r)=>c.raw?(r[c.k]==null?'—':esc(r[c.k])):(c.f?c.f(r[c.k]):(r[c.k]??0));
+const sv=v=>typeof v==='string'?parseFloat(v):v;
+function head(){
+  const ys=years();const name=(D.teamName||D.team||'').split('(')[0]||'チーム';
+  document.title=name+' 通算成績';$('ttl').firstChild.textContent=name+' 通算成績';
+  $('sub').textContent=(ys.length?ys[0]+'〜'+ys[ys.length-1]+'年（'+ys.length+'シーズン）':'')+' ・ 最終更新 '+(D.fetched||'');
+  if(st.scope!=='all'&&!ys.includes(st.scope))st.scope='all';
+  $('scopes').innerHTML=['all'].concat(ys).map(y=>`<button data-s="${esc(y)}" aria-pressed="${st.scope===y}">${y==='all'?'通算':esc(y)}</button>`).join('');
+}
+function board(){
+  const b=C.group('bat',R.bat,st.scope),p=C.group('pit',R.pit,st.scope);
+  const top=(rows,k)=>{const m=Math.max(0,...rows.map(r=>r[k]||0));return{v:m,who:m?rows.filter(r=>r[k]===m).map(r=>r.name).join('・'):'—'}};
+  const items=[['安打',b,'安打'],['本塁打',b,'本塁打'],['打点',b,'打点'],['盗塁',b,'盗塁'],['勝利',p,'勝'],['奪三振',p,'奪三振']];
+  $('board').innerHTML=items.map(([l,rows,k])=>{const t=top(rows,k);return `<div class="cell"><span class="k">${l}</span><span class="v">${t.v}</span><span class="p">${esc(t.who)}</span></div>`}).join('');
+  $('boardcap').textContent=(st.scope==='all'?'通算':st.scope+'年')+'の部門トップ';
+}
+function table(){
+  const k=st.kind,cs=cols(k),[sk,sd]=st.sort[k],mn=MINS[k];
+  let rows=C.group(k,R[k],st.scope);const all=rows;
+  rows=rows.filter(r=>(r[mn.key]||0)>=st.min[k]*(mn.m||1));
+  rows.sort((a,b)=>{const x=sv(a[sk]),y=sv(b[sk]);const fx=isFinite(x),fy=isFinite(y);if(!fx||!fy)return fx?-1:fy?1:0;return (x-y)*sd||(b['打席']||b.outs||0)-(a['打席']||a.outs||0)});
+  const th=`<thead><tr><th scope="col" tabindex="0" data-k="name">選手</th>`+cs.map(c=>`<th scope="col" tabindex="0" data-k="${c.k}"${c.k===sk?` aria-sort="${sd<0?'descending':'ascending'}"`:''}>${c.l||c.k}</th>`).join('')+(st.scope==='all'?'<th scope="col" tabindex="0" data-k="yrs">年数</th>':'')+'</tr></thead>';
+  const tb='<tbody>'+(rows.length?rows.map(r=>`<tr tabindex="0" data-n="${esc(r.name)}"><td><span class="no">${esc(r.no)}</span>${esc(r.name)}</td>`+cs.map(c=>`<td${c.k===sk?' class="s"':''}>${cellv(c,r)}</td>`).join('')+(st.scope==='all'?`<td>${r.yrs}</td>`:'')+'</tr>').join(''):`<tr><td colspan="${cs.length+2}">条件に合う選手がいません</td></tr>`)+'</tbody>';
+  const t=C.total(k,R[k].filter(r=>st.scope==='all'||r.year===st.scope));
+  const tf=`<tfoot><tr><td>チーム計</td>`+cs.map(c=>`<td>${c.k==='試合数'||c.raw?'—':cellv(c,t)}</td>`).join('')+(st.scope==='all'?'<td></td>':'')+'</tr></tfoot>';
+  $('tbl').innerHTML=th+tb+tf;
+  $('minlbl').textContent=mn.lbl;
+  $('min').innerHTML=mn.opts.map(o=>`<option value="${o}"${o===st.min[k]?' selected':''}>${o?o+mn.u+'以上':'全員'}</option>`).join('');
+  $('note').textContent=`${rows.length}人表示（全${all.length}人）。列名で並べ替え、選手を選ぶと年度別の成績が見られます。`;
+}
+function render(){head();board();table();['bat','pit'].forEach(k=>$('k-'+k).setAttribute('aria-pressed',st.kind===k));save()}
+function sub(kind,name){
+  const rs=R[kind].filter(r=>r.name===name).sort((a,b)=>a.year.localeCompare(b.year));if(!rs.length)return'';
+  const cs=kind==='bat'?BCOLS:PCOLS;
+  const line=(lbl,r,cls)=>`<tr${cls?' class="'+cls+'"':''}><td>${lbl}</td>`+cs.map(c=>`<td>${c.raw?(r[c.k]==null?'—':esc(r[c.k])):cellv(c,r)}</td>`).join('')+'</tr>';
+  const yr=rs.map(r=>line(esc(r.year)+'年 <span class="no">#'+esc(r.no)+'</span>',Object.assign({},r.s,C.rates(kind,r.s),{RISP:r.risp})));
+  const t=C.total(kind,rs);t.RISP=null;
+  return `<h3>${kind==='bat'?'打撃':'投球'}成績</h3><div class="tw"><table><thead><tr><th>年度</th>${cs.map(c=>`<th>${c.l||c.k}</th>`).join('')}</tr></thead><tbody>${yr.join('')}</tbody><tfoot>${line('通算 '+rs.length+'年',t)}</tfoot></table></div>`;
+}
+let last=null;
+function openP(name){
+  const rec=R.bat.concat(R.pit).filter(r=>r.name===name).sort((a,b)=>b.year.localeCompare(a.year))[0];
+  $('pname').innerHTML=`<span class="no">#${esc(rec?rec.no:'')}</span>${esc(name)}`;
+  const parts=st.kind==='bat'?[sub('bat',name),sub('pit',name)]:[sub('pit',name),sub('bat',name)];
+  $('pbody').innerHTML=parts.join('');last=document.activeElement;$('ov').classList.add('on');$('close').focus();
+}
+function closeP(){$('ov').classList.remove('on');if(last)last.focus()}
+$('close').onclick=closeP;$('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeP()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))closeP()});
+$('k-bat').onclick=()=>{st.kind='bat';render()};$('k-pit').onclick=()=>{st.kind='pit';render()};
+$('scopes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.scope=b.dataset.s;render()}});
+$('min').onchange=e=>{st.min[st.kind]=+e.target.value;render()};
+function sortBy(k){const s=st.sort[st.kind];if(k==='name')return;if(s[0]===k)s[1]*=-1;else{const c=cols(st.kind).find(c=>c.k===k);st.sort[st.kind]=[k,c&&c.asc?1:-1]}render()}
+$('tbl').addEventListener('click',e=>{const th=e.target.closest('th');if(th){sortBy(th.dataset.k);return}const tr=e.target.closest('tbody tr[data-n]');if(tr)openP(tr.dataset.n)});
+$('tbl').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const th=e.target.closest('th'),tr=e.target.closest('tr[data-n]');if(th||tr){e.preventDefault();th?sortBy(th.dataset.k):openP(tr.dataset.n)}});
+fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{load(d);render();
+  $('src').innerHTML='データ元：<a href="https://teams.one/teams/'+encodeURIComponent(d.team||'riverbeds')+'/stats/batters_table">teams.one の成績ページ</a>。毎日自動で取り込み、最終更新は '+esc(d.fetched||'')+' です。'})
+ .catch(e=>{$('sub').textContent='成績データを読み込めませんでした（'+e.message+'）。少し待って再読み込みしてください';});
+}
+</script>
+</body>
+</html>
