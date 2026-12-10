@@ -149,8 +149,8 @@ const ipf=o=>Math.floor(o/3)+(o%3?' '+(o%3)+'/3':'');
 const BCOLS=[{k:'試合数',l:'試合'},{k:'打席'},{k:'打数'},{k:'AVG',l:'打率',f:r3},{k:'OBP',l:'出塁率',f:r3},{k:'SLG',l:'長打率',f:r3},{k:'OPS',f:r3},{k:'RISP',l:'得点圏',raw:1,one:1},{k:'安打'},{k:'二塁打'},{k:'三塁打'},{k:'本塁打'},{k:'塁打数',l:'塁打'},{k:'打点'},{k:'得点'},{k:'盗塁'},{k:'盗塁死'},{k:'三振'},{k:'四球'},{k:'死球'},{k:'犠打'},{k:'犠飛'},{k:'併殺打'},{k:'敵失'},{k:'失策'},{k:'盗塁阻止'}];
 const PCOLS=[{k:'試合数',l:'登板'},{k:'勝'},{k:'敗'},{k:'セーブ'},{k:'ホールド'},{k:'PCT',l:'勝率',f:r3},{k:'ERA',l:'防御率',f:r2,asc:1},{k:'outs',l:'投球回',f:ipf},{k:'WHIP',f:r2,asc:1},{k:'奪三振'},{k:'与四球'},{k:'与死球'},{k:'被安打'},{k:'被本塁打'},{k:'失点'},{k:'自責点'},{k:'暴投'},{k:'ボーク'},{k:'完投'},{k:'完封'}];
 const MINS={bat:{lbl:'最低打席',key:'打席',opts:[0,30,100,200],u:'打席'},pit:{lbl:'最低投球回',key:'outs',opts:[0,10,30,60],u:'回',m:3}};
-const KEY='riverbeds-career-site-v1';
-let D,R={},st={kind:'bat',scope:'all',sort:{bat:['打席',-1],pit:['outs',-1]},min:{bat:0,pit:0}};
+const KEY='riverbeds-career-site-v2';
+let D,R={},st={kind:'bat',scope:'all',sort:{bat:['試合数',-1],pit:['試合数',-1]},min:{bat:0,pit:0}};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY+'-ui'))||{})}catch(e){}
 function load(d){R={bat:C.records(d,'bat'),pit:C.records(d,'pit')};D=d}
 function years(){return [...new Set(R.bat.concat(R.pit).map(r=>r.year))].sort()}
