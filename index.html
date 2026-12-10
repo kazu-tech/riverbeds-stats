@@ -10,7 +10,7 @@
 <style>
 /* VOICE: 草野球チームの記録係。親しみはあるが数字は正確に
    IDEA: 球場のスコアボード＋スコアブックの通算記録表
-   PICTURE: 緑のスコアボードに部門トップ、その下に並べ替えできる記録表
+   PICTURE: 白→グレーの帯に黒いスコアボードで部門トップ、その下に並べ替えできる記録表
    COLOUR and TYPE: ユニフォームの黒・黄・白〜グレー。数字は Barlow Condensed、本文は Noto Sans JP
    LAYOUT: 上に緑の帯（タイトルと部門トップ）、下に操作列と表、最後に更新方法 */
 :root{color-scheme:light dark;--bg:light-dark(#eef0f1,#111213);--card:light-dark(#fff,#1b1c1e);--ink:light-dark(#141414,#ececec);--sub:light-dark(#5f6468,#a3a8ad);--line:light-dark(#d9dcdf,#2e3033);--green:#111111;--green2:#1d1d1d;--gold:#f5c400;--red:light-dark(#8a6a00,#f5c400);--hl:light-dark(#fff6cc,#2b2610)}
@@ -28,17 +28,17 @@ button:focus-visible,select:focus-visible,a:focus-visible,th:focus-visible,tr:fo
 <body>
 
 <style>
-.top{background:linear-gradient(180deg,#0b0b0b 0%,#1a1a1a 70%,#2b2d2f 100%);color:#f4f4f4;border-bottom:6px solid var(--gold);position:relative;overflow:hidden}
+.top{background:linear-gradient(180deg,#ffffff 0%,#f3f4f4 22%,#d3d6d8 55%,#a7abae 85%,#8e9295 100%);color:#111;border-bottom:6px solid var(--gold);position:relative;overflow:hidden}
 .top::before,.top::after{content:"";position:absolute;top:0;bottom:0;width:5px;background:var(--gold);opacity:.9}.top::before{left:max(2vw,6px)}.top::after{right:max(2vw,6px)}
 .top .wrap{position:relative}
 .top h1{margin:0;font:700 clamp(32px,5vw,52px)/1.05 "Barlow Condensed","Noto Sans JP",sans-serif;text-wrap:balance}
-.top h1 small{display:block;font:500 16px/1.5 "Noto Sans JP",sans-serif;color:#c9ccce;margin-top:8px}
+.top h1 small{display:block;font:500 16px/1.5 "Noto Sans JP",sans-serif;color:#3a3e41;margin-top:8px}
 .board{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:#000;border:6px solid #000;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
 .cell{background:var(--green2);padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
 .cell .k{font-size:13px;color:#b5b9bc}
 .cell .v{font:700 44px/1 "Barlow Condensed",sans-serif;color:var(--gold);letter-spacing:.02em}
 .cell .p{font-size:15px;font-weight:500;color:#fff;overflow-wrap:anywhere}
-.boardcap{margin:10px 0 0;font-size:13px;color:#c9ccce}
+.boardcap{margin:10px 0 0;font-size:13px;color:#1f2224}
 </style>
 <header class="top band"><div class="wrap">
   <h1 id="ttl">Riverbeds 通算成績<small id="sub">読み込み中…</small></h1>
