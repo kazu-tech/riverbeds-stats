@@ -1,0 +1,45 @@
+name: 成績を更新
+
+on:
+  schedule:
+    # 毎日 6:17 と 23:17（日本時間）に実行。cron は UTC で書く
+    - cron: "17 21 * * *"
+    - cron: "17 14 * * *"
+  workflow_dispatch: {}   # Actions 画面の「Run workflow」で手動実行もできる
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ライブラリを入れる
+        run: pip install requests==2.32.3 beautifulsoup4==4.12.3
+
+      - name: teams.one から成績を取得
+        run: python fetch_stats.py
+        env:
+          TEAM: riverbeds
+
+      - name: 変わっていればコミット
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "成績を更新 $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+          git push
