@@ -10,7 +10,7 @@ teams.one の打者成績一覧・投手成績一覧から全年度のデータ�
 
 ## 更新のしくみ
 
-teams.one は GitHub などのクラウドからのアクセスを受け付けないため、自宅PCの Windows タスクスケジューラ（タスク名「Riverbeds成績更新」）が毎日 6:17 と 23:17 に `fetch_stats.py` を動かし、成績が変わっていれば `data.json` を GitHub に送ります。PCが起動していなかった時は、次に起動した時に実行されます。
+teams.one は GitHub などのクラウドからのアクセスを受け付けないため、自宅PCの Windows タスクスケジューラ（タスク名「Riverbeds成績更新」）が毎日 6:00 と 18:00 に `fetch_stats.py` を動かし、成績が変わっていれば `data.json` を GitHub に送ります。PCが起動していなかった時は、次に起動した時に実行されます。
 
 - すぐ反映したい：タスクスケジューラで「Riverbeds成績更新」を右クリック →「実行する」
 - 動作ログ：`%USERPROFILE%\riverbeds-stats\update.log`
